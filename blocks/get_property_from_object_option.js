@@ -41,7 +41,7 @@ module.exports = {
             "id": "value",
             "name": "Value",
             "description": "Type: unspecified\n\nDescription: The property value obtained.",
-            "types": ["unspecified", "null"]
+            "types": ["unspecified"]
         }
     ],
 
@@ -49,8 +49,7 @@ module.exports = {
         const object = this.GetInputValue("object", cache);
         const key = this.GetOptionValue("key", cache);
 
-        const value = object[key];
-        this.StoreOutputValue(value === undefined ? null : value, "value", cache);
+        this.StoreOutputValue(object[key], "value", cache);
         this.RunNextBlock("action", cache);
     }
 }

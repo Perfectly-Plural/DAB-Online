@@ -80,14 +80,14 @@ module.exports = {
             case "random":
                 text1 = [...text1];
                 text1.splice(Math.round(Math.random() * text1.length), 0, text2);
-                text1 = text1.join("");
+                text1.join("");
                 break;
             case "custom":
                 const custom_position = parseInt(this.GetInputValue("custom_position", cache));
 
                 text1 = [...text1];
                 text1.splice(custom_position - 1, 0, text2);
-                text1 = text1.join("");
+                text1.join("");
                 break;
         }
 

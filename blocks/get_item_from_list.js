@@ -70,7 +70,7 @@ module.exports = {
                 value = list[list.length - 1];
                 break;
              case "random":
-                value = list[Math.floor(Math.random() * list.length)];
+                value = list[Math.floor(Math.random() * (list.length - 1))];
                 break;
             case "custom":
                 const custom_position = parseInt(this.GetInputValue("custom_position", cache));
