@@ -24,9 +24,9 @@ test('release ZIP excludes local config/data and preserves installed config when
     await fs.writeFile(path.join(source, folder, 'private.txt'), 'not-for-release');
   }
   await exec(process.execPath, ['scripts/package-release.js', 'v0.0.1'], { cwd: source });
-  const archive = await fs.readFile(path.join(source, 'dist', 'amp-release.zip'));
-  const checksum = await fs.readFile(path.join(source, 'dist', 'amp-release.zip.sha256'), 'utf8');
-  assert.equal(checksum, `${createHash('sha256').update(archive).digest('hex')}  amp-release.zip\n`);
+  const archive = await fs.readFile(path.join(source, 'dist', 'dab-release.zip'));
+  const checksum = await fs.readFile(path.join(source, 'dist', 'dab-release.zip.sha256'), 'utf8');
+  assert.equal(checksum, `${createHash('sha256').update(archive).digest('hex')}  dab-release.zip\n`);
   const files = new Map();
   let offset = 0;
   while (archive.readUInt32LE(offset) === 0x04034b50) {

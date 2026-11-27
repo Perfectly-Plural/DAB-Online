@@ -7,7 +7,6 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { Auth } = require('./lib/auth');
 const { openAuth } = require('./lib/auth-backend');
-const { createAuthBroker } = require('./lib/auth-broker');
 const { loadConfig, ConfigState } = require('./lib/config');
 const { createLogger } = require('./lib/logger');
 const { Store } = require('./lib/store');
@@ -34,7 +33,7 @@ const repositoryPage = (folder, entries) => {
     return `<a class="repo-row" href="${href}"><strong>${entry.directory ? '▸ ' : ''}${escapeHTML(entry.name)}</strong><span>${escapeHTML(size)}</span><time>${escapeHTML(modified)}</time></a>`;
   }).join('') || '<p class="repo-empty">This repository folder is empty.</p>';
   const parent = folder ? '<a class="repo-parent" href="/repo/">← Repository</a>' : '';
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHTML(title)} · OpacIT Omphalos Phidias</title><link rel="icon" href="/favicon.ico" sizes="any"><style>:root{color-scheme:light dark;font-family:system-ui,sans-serif;background:#1e1f22;color:#f2f3f5}*{box-sizing:border-box}body{margin:0;padding:32px;background:#1e1f22}.repo{width:min(900px,100%);margin:auto}.repo-head{padding-bottom:18px;border-bottom:1px solid #47494f}.repo-head h1{margin:6px 0 0;font-size:22px}.repo-head small,.repo-parent,.repo-row span,.repo-row time,.repo-empty{color:#b5bac1}.repo-parent{display:inline-block;text-decoration:none}.repo-list{margin-top:12px;border:1px solid #47494f;border-radius:7px;overflow:hidden;background:#2b2d31}.repo-row{display:grid;grid-template-columns:minmax(180px,1fr) 90px 180px;gap:16px;padding:12px 14px;border-bottom:1px solid #47494f;color:#f2f3f5;text-decoration:none}.repo-row:last-child{border-bottom:0}.repo-row:hover{background:#35373c}.repo-row span,.repo-row time{text-align:right;font-size:12px}.repo-empty{padding:28px;text-align:center}@media(max-width:620px){body{padding:16px}.repo-row{grid-template-columns:1fr auto}.repo-row time{display:none}}</style></head><body><main class="repo"><header class="repo-head">${parent}<small>OpacIT Omphalos Phidias</small><h1>${escapeHTML(title)}</h1></header><section class="repo-list">${rows}</section></main></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHTML(title)} · Discord App Builder</title><link rel="icon" href="/favicon.ico" sizes="any"><style>:root{color-scheme:light dark;font-family:system-ui,sans-serif;background:#1e1f22;color:#f2f3f5}*{box-sizing:border-box}body{margin:0;padding:32px;background:#1e1f22}.repo{width:min(900px,100%);margin:auto}.repo-head{padding-bottom:18px;border-bottom:1px solid #47494f}.repo-head h1{margin:6px 0 0;font-size:22px}.repo-head small,.repo-parent,.repo-row span,.repo-row time,.repo-empty{color:#b5bac1}.repo-parent{display:inline-block;text-decoration:none}.repo-list{margin-top:12px;border:1px solid #47494f;border-radius:7px;overflow:hidden;background:#2b2d31}.repo-row{display:grid;grid-template-columns:minmax(180px,1fr) 90px 180px;gap:16px;padding:12px 14px;border-bottom:1px solid #47494f;color:#f2f3f5;text-decoration:none}.repo-row:last-child{border-bottom:0}.repo-row:hover{background:#35373c}.repo-row span,.repo-row time{text-align:right;font-size:12px}.repo-empty{padding:28px;text-align:center}@media(max-width:620px){body{padding:16px}.repo-row{grid-template-columns:1fr auto}.repo-row time{display:none}}</style></head><body><main class="repo"><header class="repo-head">${parent}<small>Discord App Builder</small><h1>${escapeHTML(title)}</h1></header><section class="repo-list">${rows}</section></main></body></html>`;
 };
 const assets = new Map([['/', ['index.html', 'text/html']], ['/login', ['login.html', 'text/html']], ['/login.js', ['login.js', 'text/javascript']], ['/wire-colors.js', ['wire-colors.js', 'text/javascript']], ['/editor-clipboard.js', ['editor-clipboard.js', 'text/javascript']], ['/editor.js', ['editor.js', 'text/javascript']], ['/style.css', ['style.css', 'text/css']], ['/favicon.ico', ['favicon.ico', 'image/x-icon']]]);
 async function readArchive(request, limit = 25 * 1024 * 1024) {
@@ -62,7 +61,7 @@ async function downloadArchive(value, ownAuthority, limit = 25 * 1024 * 1024) {
     if (!['http:', 'https:'].includes(current.protocol) || current.username || current.password) throw Object.assign(new Error('Enter an HTTP or HTTPS URL without embedded credentials'), { status: 400 });
     const sameOrigin = current.host === ownAuthority;
     const addresses = await dns.lookup(current.hostname, { all: true, verbatim: true }).catch(() => []);
-    if (!addresses.length || (!sameOrigin && addresses.some(item => !publicAddress(item.address)))) throw Object.assign(new Error('ZIP URL must resolve to a public address or this Phidias server'), { status: 400 });
+    if (!addresses.length || (!sameOrigin && addresses.some(item => !publicAddress(item.address)))) throw Object.assign(new Error('ZIP URL must resolve to a public address or this Discord App Builder server'), { status: 400 });
     const selected = addresses[0];
     const result = await new Promise((resolve, reject) => {
       const request = (current.protocol === 'https:' ? https : http).request(current, {
@@ -90,7 +89,6 @@ async function createServer({ directory = loadConfig().directory, repositoryDire
   const auth = await openAuth(authConfig, { secureCookies, keyFile });
   const store = new Store(directory, repositoryDirectory, { authDatabase, authConfigFile, authProvider: authConfig.provider, databaseCredential: id => auth.databaseCredential(id), applicationKey: async id => { const key = await auth.ensureApplicationKey(id); await auth.flush?.(); return key; } }); await store.init();
   const repositorySettings = await new RepositorySettings(path.join(store.repositoryDirectory, '.settings.json')).init();
-  const brokerServer = authConfig.broker?.enabled ? createAuthBroker({ auth, mysqlConfig: authConfig.provider === 'mysql' ? authConfig.mysql : null, logger }) : null;
   const webConsoles = new Map();
   let commandConsoleFactory = null;
   const consoleKey = session => `${session.username}:${session.csrfToken}`;
@@ -161,10 +159,10 @@ async function createServer({ directory = loadConfig().directory, repositoryDire
       const repositoryMatch = url.pathname.match(/^\/repo\/([^/]+)\/([^/]+\.zip)$/);
       if (repositoryMatch) {
         if (!['GET', 'HEAD'].includes(req.method)) return send(405, { error: 'Method not allowed' });
-        const includeApplicationKey = repositorySettings.authorizes(req);
-        const archive = await store.repositoryFile(repositoryMatch[1], repositoryMatch[2], includeApplicationKey);
-        // Keyed responses must never enter a shared cache. Deployment profiles can also repackage numbered ZIPs.
-        res.setHeader('Cache-Control', includeApplicationKey ? 'private, no-store' : 'no-cache');
+        const includeBotToken = repositorySettings.authorizes(req);
+        const archive = await store.repositoryFile(repositoryMatch[1], repositoryMatch[2], includeBotToken);
+        // Token-bearing responses must never enter a shared cache.
+        res.setHeader('Cache-Control', includeBotToken ? 'private, no-store' : 'no-cache');
         res.writeHead(200, { 'content-type': 'application/zip', 'content-length': archive.length, 'content-disposition': `attachment; filename="${repositoryMatch[2]}"` });
         return res.end(req.method === 'HEAD' ? undefined : archive);
       }
@@ -309,15 +307,18 @@ async function createServer({ directory = loadConfig().directory, repositoryDire
           logger.info('Block cache cleared by %s for project %s (%d modules)', session.username, id, result.cleared);
           return send(200, { cleared: result.cleared, definitions: [...result.definitions.values()].map(({ execute, ...metadata }) => metadata) });
         }
-        const deploymentConfigMatch = url.pathname.match(/^\/api\/projects\/([^/]+)\/deployment-configs(?:\/(RC|Prod))?$/);
-        if (deploymentConfigMatch) {
-          const [, id, channel] = deploymentConfigMatch;
-          if (!channel && req.method === 'GET') { await auth.requireProject(session.username, id, 'view'); return send(200, await store.deploymentConfigs(id)); }
-          if (channel && req.method === 'PUT') {
+        const botTokenMatch = url.pathname.match(/^\/api\/projects\/([^/]+)\/bot-token$/);
+        if (botTokenMatch) {
+          const id = botTokenMatch[1];
+          if (req.method === 'GET') {
+            await auth.requireProject(session.username, id, 'view');
+            return send(200, await store.botTokenStatus(id));
+          }
+          if (req.method === 'PUT') {
             await auth.requireProject(session.username, id, 'edit');
-            const configurations = await store.saveDeploymentConfig(id, channel, await readBody(req));
-            logger.info('Project %s deployment settings saved: %s', id, channel);
-            return send(200, configurations);
+            const saved = await store.saveBotToken(id, (await readBody(req))?.token);
+            logger.info('Project bot token updated: %s (%s)', id, saved.configured ? 'configured' : 'cleared');
+            return send(200, saved);
           }
           return send(405, { error: 'Method not allowed' });
         }
@@ -412,7 +413,7 @@ async function createServer({ directory = loadConfig().directory, repositoryDire
           if (req.method === 'GET' && action === 'export') {
             const archive = await store.export(id);
             logger.info('Project exported: %s', id);
-            res.writeHead(200, { 'content-type': 'application/zip', 'content-disposition': `attachment; filename="phidias-${id}.zip"` }); return res.end(archive);
+            res.writeHead(200, { 'content-type': 'application/zip', 'content-disposition': `attachment; filename="discord-app-builder-${id}.zip"` }); return res.end(archive);
           }
           if (req.method === 'GET' && !action) return send(200, { ...(await store.get(id)), access: await projectAccess(session.username, id) });
           if (req.method === 'PUT' && !action) {
@@ -450,7 +451,7 @@ async function createServer({ directory = loadConfig().directory, repositoryDire
     webConsoles.clear();
     if (closeResourcesOnClose) { Promise.resolve(auth.close()).catch(() => {}); logger.info('Server stopped'); }
   });
-  return { server, brokerServer, store, auth, repositorySettings, setCommandConsoleFactory(factory) {
+  return { server, brokerServer: null, store, auth, repositorySettings, setCommandConsoleFactory(factory) {
     for (const current of webConsoles.values()) current.close();
     webConsoles.clear();
     commandConsoleFactory = factory;
@@ -493,7 +494,7 @@ if (require.main === module) {
     logger?.info('Stopping server (%s)', reason);
     terminal?.close();
     sshServer?.closeClients?.();
-    if (application) { await Promise.all([closeListener(application.server), application.brokerServer ? closeListener(application.brokerServer) : Promise.resolve(), sshServer ? closeListener(sshServer) : Promise.resolve()]); await application.auth.close(); }
+    if (application) { await Promise.all([closeListener(application.server), sshServer ? closeListener(sshServer) : Promise.resolve()]); await application.auth.close(); }
     logger?.info('Server stopped');
   }
   (async () => {
@@ -535,11 +536,7 @@ if (require.main === module) {
       status: consoleStatus
     }));
     await listen(application.server, config.host, config.port);
-    logger.info('OpacIT Omphalos Phidias v%s: http://%s:%d', version, config.host.includes(':') ? `[${config.host}]` : config.host, config.port);
-    if (application.brokerServer) {
-      await listen(application.brokerServer, config.document.auth.broker.host, config.document.auth.broker.port);
-      logger.info('Authentication broker listening on %s:%d', config.document.auth.broker.host, config.document.auth.broker.port);
-    }
+    logger.info('Discord App Builder v%s: http://%s:%d', version, config.host.includes(':') ? `[${config.host}]` : config.host, config.port);
     if (config.sshConfig.enabled) {
       const { createSSHConsoleServer } = require('./lib/ssh-console');
       const { Terminal } = require('./lib/terminal');
@@ -557,7 +554,7 @@ if (require.main === module) {
             ask: (prompt, secret) => sshTerminal.ask(prompt, secret), write: message => sshTerminal.write(message),
             closeSession: () => { if (!stream.destroyed) stream.end(); },
             shutdown: () => shutdown(`SSH console (${username})`), status: consoleStatus });
-          sshTerminal.write(`OpacIT Omphalos Phidias SSH console (${username}). Type help or enable.`);
+          sshTerminal.write(`Discord App Builder SSH console (${username}). Type help or enable.`);
           await sshTerminal.run(engine);
         }
       });
@@ -576,7 +573,7 @@ if (require.main === module) {
         shutdown: () => shutdown('console'),
         status: consoleStatus
       });
-      terminal.write('OpacIT Omphalos Phidias console. Type help or enable.');
+      terminal.write('Discord App Builder console. Type help or enable.');
       await terminal.run(engine);
     }
   })().catch(async error => {

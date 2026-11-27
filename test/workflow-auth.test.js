@@ -155,8 +155,8 @@ test('workflow browser sessions and API bearer tokens use a builder-compatible a
   assert.match(loginPage.headers.get('content-type'), /^text\/html/);
   assert.match(loginPage.headers.get('content-security-policy'), /form-action 'self'/);
   const loginHTML = await loginPage.text();
-  assert.match(loginHTML, /OpacIT Omphalos/);
-  assert.match(loginHTML, /Phidias · Secured application/);
+  assert.match(loginHTML, /Discord App/);
+  assert.match(loginHTML, /Builder · Secured application/);
   assert.match(loginHTML, /autocomplete="current-password"/);
   assert.match(loginHTML, /rel="icon" href="\/favicon\.ico"/);
 

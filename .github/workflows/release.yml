@@ -1,4 +1,4 @@
-name: Release Phidias
+name: Release Discord App Builder
 
 on:
   push:
@@ -62,11 +62,11 @@ jobs:
         run: |
           set -euo pipefail
           if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" dist/amp-release.zip dist/amp-release.zip.sha256 --clobber
+            gh release upload "$RELEASE_TAG" dist/dab-release.zip dist/dab-release.zip.sha256 --clobber
             gh release edit "$RELEASE_TAG" \
               --notes-file dist/release-notes.md
           else
-            gh release create "$RELEASE_TAG" dist/amp-release.zip dist/amp-release.zip.sha256 \
+            gh release create "$RELEASE_TAG" dist/dab-release.zip dist/dab-release.zip.sha256 \
               --verify-tag \
               --notes-file dist/release-notes.md
           fi

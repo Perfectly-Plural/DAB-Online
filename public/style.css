@@ -231,6 +231,16 @@ dialog h2 { margin:0 0 16px;font-size:18px; }
 .version-dialog>header p { margin:0;color:var(--muted);font-size:11px; }
 .version-dialog>header button { width:30px;height:30px;margin-left:auto;border:0;border-radius:5px;background:transparent;font-size:20px; }
 .version-dialog>header button:hover { background:var(--surface-3); }
+.bot-token-settings { display:grid;gap:8px;padding:12px 20px;border-bottom:1px solid var(--border);background:var(--surface-2); }
+.bot-token-settings form { display:grid;grid-template-columns:minmax(180px,1fr) minmax(260px,2fr) auto auto;gap:8px;align-items:end; }
+.bot-token-settings form>div,.bot-token-settings label { display:grid;gap:3px; }
+.bot-token-settings small,.bot-token-settings p { color:var(--muted);font-size:10px; }
+.bot-token-settings p { margin:0; }
+.bot-token-settings input,.bot-token-settings button { min-height:34px;border:1px solid var(--field-border);border-radius:5px;padding:0 10px;background:var(--field);color:var(--field-text); }
+.bot-token-settings button { background:var(--surface-3);white-space:nowrap; }
+.bot-token-settings button.primary { border-color:var(--accent);background:var(--accent);color:white; }
+.bot-token-settings button.danger { color:var(--danger); }
+@media(max-width:760px){.bot-token-settings form{grid-template-columns:1fr 1fr}.bot-token-settings form>div,.bot-token-settings label{grid-column:1/-1}}
 .deployment-settings { display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 20px;border-bottom:1px solid var(--border);background:var(--surface-2); }
 .database-credentials { display:grid;grid-template-columns:minmax(200px,1fr) minmax(180px,280px) auto auto auto;gap:7px;align-items:center;padding:10px 20px;border-bottom:1px solid var(--border);background:var(--surface-2); }
 .database-credentials>div { display:grid;gap:2px; }.database-credentials small { color:var(--muted);font-size:10px;font-weight:400; }

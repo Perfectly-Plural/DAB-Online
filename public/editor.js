@@ -9,7 +9,6 @@ const selectedBlocks = new Set(), openWorkspaceIDs = new Set();
 let blockClipboard = null, workspaceClipboard = null, clipboardKind = null, workspaceContextID = null, draggedWorkspaceID = null, draggedWorkspaceCategoryID = null;
 let templateNames = [], templateOriginalName = null, templateDirty = false, templateSaving = null;
 let sessionPermissions = {}, accessData = null, accessSelection = null;
-let databaseCredentials = [];
 let credentialData = [], credentialCategory = 'ssh';
 let displayedVersions = [];
 let webConsoleState = null, webConsolePolling = false;
@@ -308,26 +307,6 @@ async function cleanupOldRCVersions(event) {
   const preserved = result.skippedProd.length ? ` Preserved Prod revision${result.skippedProd.length === 1 ? '' : 's'} ${result.skippedProd.join(', ')}.` : '';
   toast(`Deleted ${result.deleted.length} old RC revision${result.deleted.length === 1 ? '' : 's'}.${preserved}`);
 }
-function renderDeploymentConfigs(configurations) {
-  const choices = '<option value="">No database</option>' + databaseCredentials.map(item => `<option value="${escapeHTML(item.id)}">${escapeHTML(item.name)} · ${escapeHTML(item.username)}@${escapeHTML(item.host)}:${item.port}/${escapeHTML(item.database)}</option>`).join('');
-  for (const channel of ['RC', 'Prod']) {
-    const form = document.querySelector(`[data-deployment-channel="${channel}"]`);
-    const config = configurations[channel] || { host: '0.0.0.0', port: 3001, 'ssh-port': null, 'log-level': 3, 'force-console-input-log': false, 'auth-storage': 'sqlite', 'credential-broker-url': '', 'update-url': '' };
-    form.elements.host.value = config.host;
-    form.elements.port.value = config.port;
-    form.elements['ssh-port'].value = config['ssh-port'] || '';
-    form.elements['log-level'].value = config['log-level'];
-    form.elements['force-console-input-log'].checked = Boolean(config['force-console-input-log']);
-    form.elements['update-url'].value = config['update-url'] || '';
-    form.elements['auth-storage'].value = config['auth-storage'] || 'sqlite';
-    form.elements['credential-broker-url'].value = config['credential-broker-url'] || '';
-    form.elements['database-credential-set'].innerHTML = choices;
-    form.elements['database-credential-set'].value = config['database-credential-set'] || '';
-    form.elements['logging-database-credential-set'].innerHTML = choices;
-    form.elements['logging-database-credential-set'].value = config['logging-database-credential-set'] || '';
-    for (const control of form.elements) control.disabled = !project.access?.includes('edit');
-  }
-}
 const permissionLabels = { login: 'Login', manage_users: 'Manage users', create_projects: 'Create projects', console: 'Console', login_rc: 'Login to RC', login_prod: 'Login to Prod', view: 'View Builder Project', edit: 'Edit Builder Project', promote: 'Promote to Prod', delete: 'Delete Project' };
 function selectedAccessPrincipal() {
   if (!accessData || !accessSelection) return null;
@@ -444,65 +423,33 @@ async function submitWebConsole(event) {
   applyWebConsoleState(await api('/api/console/input', { method: 'POST', body: JSON.stringify({ input }) }));
   if (webConsoleState.busy) pollWebConsole().catch(error => toast(error.message, true));
 }
-async function saveDeploymentConfig(form) {
-  const channel = form.dataset.deploymentChannel;
-  const config = {
-    host: form.elements.host.value.trim(),
-    port: Number(form.elements.port.value),
-    'ssh-port': form.elements['ssh-port'].value ? Number(form.elements['ssh-port'].value) : null,
-    'log-level': Number(form.elements['log-level'].value),
-    'force-console-input-log': form.elements['force-console-input-log'].checked,
-    'auth-storage': form.elements['auth-storage'].value,
-    'credential-broker-url': form.elements['credential-broker-url'].value.trim() || null,
-    'database-credential-set': form.elements['database-credential-set'].value || null,
-    'logging-database-credential-set': form.elements['logging-database-credential-set'].value || null,
-    'update-url': form.elements['update-url'].value.trim() || null
-  };
-  const configurations = await api(`/api/projects/${project.id}/deployment-configs/${channel}`, { method: 'PUT', body: JSON.stringify(config) });
-  renderDeploymentConfigs(configurations);
-  toast(`${channel} deployment settings saved.`);
+function renderBotToken(status) {
+  const configured = Boolean(status?.configured);
+  $('#bot-token-status').textContent = configured ? 'A token is configured.' : 'No token is configured.';
+  $('#bot-token').value = '';
+  const canEdit = project.access?.includes('edit');
+  $('#bot-token').disabled = !canEdit;
+  $('#bot-token-form button[type="submit"]').disabled = !canEdit;
+  $('#bot-token-clear').disabled = !canEdit || !configured;
+}
+async function saveBotToken(event) {
+  event.preventDefault();
+  const token = $('#bot-token').value.trim();
+  if (!token) throw new Error('Paste a bot token before saving. Use Clear token to remove the current token.');
+  renderBotToken(await api(`/api/projects/${project.id}/bot-token`, { method: 'PUT', body: JSON.stringify({ token }) }));
+  toast('Discord bot token saved.');
+}
+async function clearBotToken() {
+  if (!confirm('Clear the saved Discord bot token? Authorized repository downloads will receive an empty data/token.txt file.')) return;
+  renderBotToken(await api(`/api/projects/${project.id}/bot-token`, { method: 'PUT', body: JSON.stringify({ token: '' }) }));
+  toast('Discord bot token cleared.');
 }
 async function openVersionManager() {
   if (!project) return;
   if (dirty) await save();
-  const [versions, configurations, credentials] = await Promise.all([api(`/api/projects/${project.id}/versions`), api(`/api/projects/${project.id}/deployment-configs`), api('/api/database-credentials')]);
-  databaseCredentials = credentials;
-  renderVersions(versions); renderDeploymentConfigs(configurations);
+  const [versions, tokenStatus] = await Promise.all([api(`/api/projects/${project.id}/versions`), api(`/api/projects/${project.id}/bot-token`)]);
+  renderVersions(versions); renderBotToken(tokenStatus);
   $('#version-dialog').showModal();
-}
-async function refreshDatabaseCredentials(selectedId = null) {
-  const [configurations, credentials] = await Promise.all([api(`/api/projects/${project.id}/deployment-configs`), api('/api/database-credentials')]);
-  databaseCredentials = credentials; renderDeploymentConfigs(configurations);
-  void selectedId;
-}
-async function createDatabaseCredential() {
-  const values = await modal('Create database credential set', [
-    { name: 'name', label: 'Credential-set name' }, { name: 'host', label: 'Database host' },
-    { name: 'port', label: 'Port', type: 'number', value: 3306 }, { name: 'username', label: 'Username' },
-    { name: 'password', label: 'Password', type: 'password' }, { name: 'database', label: 'Database name' }
-  ], 'Create');
-  if (!values) return;
-  const created = await api('/api/database-credentials', { method: 'POST', body: JSON.stringify({ ...values, port: Number(values.port) }) });
-  await refreshDatabaseCredentials(created.id); toast('Database credential set created.');
-}
-async function editDatabaseCredential() {
-  const id = $('#database-credential-manager').value, current = databaseCredentials.find(item => item.id === id);
-  if (!current) throw new Error('Select a database credential set.');
-  const values = await modal('Edit database credential set', [
-    { name: 'name', label: 'Credential-set name', value: current.name }, { name: 'host', label: 'Database host', value: current.host },
-    { name: 'port', label: 'Port', type: 'number', value: current.port }, { name: 'username', label: 'Username', value: current.username },
-    { name: 'password', label: 'New password (leave blank to keep current)', type: 'password', optional: true }, { name: 'database', label: 'Database name', value: current.database }
-  ], 'Save');
-  if (!values) return;
-  await api(`/api/database-credentials/${id}`, { method: 'PUT', body: JSON.stringify({ ...values, port: Number(values.port) }) });
-  await refreshDatabaseCredentials(id); toast('Database credential set updated. Restart deployed applications to use changed credentials.');
-}
-async function deleteDatabaseCredential() {
-  const id = $('#database-credential-manager').value, current = databaseCredentials.find(item => item.id === id);
-  if (!current) throw new Error('Select a database credential set.');
-  if (!confirm(`Delete database credential set "${current.name}"?`)) return;
-  await api(`/api/database-credentials/${id}`, { method: 'DELETE', body: '{}' });
-  await refreshDatabaseCredentials(); toast('Database credential set deleted.');
 }
 const credentialCategories = [
   { type: 'ssh', label: 'SSH credentials' }, { type: 'windows', label: 'Windows credentials' },
@@ -1307,7 +1254,8 @@ $('#workspace-settings').onclick = handle(async () => {
   workspace.logAllRunsToBlock = values.logAllRunsToBlock;
   markDirty(); render();
 });
-for (const form of document.querySelectorAll('[data-deployment-channel]')) form.onsubmit = handle(async event => { event.preventDefault(); await saveDeploymentConfig(form); });
+$('#bot-token-form').onsubmit = event => handle(() => saveBotToken(event))();
+$('#bot-token-clear').onclick = handle(clearBotToken);
 for (const selector of ['#new-project', '#rail-new-project', '#home-new-project']) $(selector).onclick = handle(createProject);
 for (const selector of ['#import-project', '#home-import-project']) $(selector).onclick = handle(importProject);
 for (const selector of ['#show-home', '[data-home]']) $(selector).onclick = showHome;
@@ -1377,7 +1325,7 @@ $('#export').onclick = handle(async () => {
   if (!project) return; await save(); if (dirty) await save();
   const response = await fetch(`/api/projects/${project.id}/export`);
   if (!response.ok) { if (response.status === 401) $('#sign-in-again').hidden = false; throw new Error((await response.json()).error); }
-  const url = URL.createObjectURL(await response.blob()), link = document.createElement('a'); link.href = url; link.download = `${project.name.replace(/[^a-zA-Z0-9_-]+/g, '-') || 'automation'}.zip`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); toast('Application exported. Extract the ZIP and run node app.js.');
+  const url = URL.createObjectURL(await response.blob()), link = document.createElement('a'); link.href = url; link.download = `${project.name.replace(/[^a-zA-Z0-9_-]+/g, '-') || 'discord-bot'}.zip`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); toast('Bot exported without its token. Extract the ZIP, add data/token.txt, run npm ci, then npm start.');
 });
 $('#zoom-in').onclick = () => zoom(1.2); $('#zoom-out').onclick = () => zoom(1 / 1.2); $('#reset-view').onclick = () => zoom(1 / view.zoom); $('#fit').onclick = fit;
 const themes = ['system', 'light', 'dark'];

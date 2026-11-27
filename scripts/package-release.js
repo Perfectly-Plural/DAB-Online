@@ -40,7 +40,7 @@ async function main() {
   const archive = zip(files);
   const output = path.join(root, 'dist');
   await fs.mkdir(output, { recursive: true });
-  const filename = 'amp-release.zip';
+  const filename = 'dab-release.zip';
   await fs.writeFile(path.join(output, filename), archive);
   await fs.writeFile(path.join(output, `${filename}.sha256`), `${createHash('sha256').update(archive).digest('hex')}  ${filename}\n`);
   console.log(`Created dist/${filename} (version ${version}, ${files.length} files) and SHA-256 checksum.`);

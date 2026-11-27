@@ -1,0 +1,8 @@
+{
+  "application": {
+    "name": "Discord App Builder bot",
+    "version": "1.0.0"
+  },
+  "sharding": false,
+  "shard_count": "auto"
+}

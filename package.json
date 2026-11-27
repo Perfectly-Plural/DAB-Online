@@ -1,11 +1,11 @@
 {
-  "name": "opacit-omphalos-phidias",
+  "name": "discord-app-builder",
   "version": "0.1.0",
   "private": true,
-  "description": "Phidias, the server-hosted visual automation builder in the OpacIT Omphalos suite",
+  "description": "Server-hosted visual Discord bot builder with web, CLI, SSH, and versioned ZIP repository interfaces",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test",
+    "test": "node --test test/*.test.js",
     "user:create": "node scripts/manage-user.js",
     "user:reset-password": "node scripts/manage-user.js --reset"
   },

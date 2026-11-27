@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>OpacIT Omphalos Phidias</title>
+  <title>Discord App Builder</title>
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="stylesheet" href="/style.css?v={{APP_VERSION}}">
   <script src="/wire-colors.js?v={{APP_VERSION}}" defer></script>
@@ -13,7 +13,7 @@
 <body>
   <div class="app">
     <header class="toolbar" aria-label="Application toolbar">
-      <span class="toolbar-brand" title="OpacIT Omphalos Phidias"><span class="toolbar-logo">P</span><span class="brand-copy"><strong>OpacIT Omphalos</strong><small>Phidias</small></span></span>
+      <span class="toolbar-brand" title="Discord App Builder"><span class="toolbar-logo">D</span><span class="brand-copy"><strong>Discord App</strong><small>Builder</small></span></span>
       <span class="toolbar-divider"></span>
       <button id="new-project" title="New project" aria-label="New project">＋</button>
       <button id="import-project" title="Import project" aria-label="Import project">⇧</button>
@@ -49,20 +49,20 @@
       </aside>
 
       <aside id="workspace-sidebar" class="workspace-sidebar empty">
-        <div class="sidebar-empty"><span class="sidebar-logo">P</span><span class="brand-copy"><strong>OpacIT Omphalos</strong><small>Phidias</small></span></div>
+        <div class="sidebar-empty"><span class="sidebar-logo">D</span><span class="brand-copy"><strong>Discord App</strong><small>Builder</small></span></div>
         <div class="sidebar-project" hidden>
           <header><div><strong id="project-title"></strong><span>Automation project</span></div><button id="workspace-settings" title="Project and workspace settings" disabled>•••</button></header>
           <div class="workspace-groups">
             <div class="category-row"><span>⌄</span><strong>WORKSPACES</strong><button id="add-workspace-category" title="Add workspace group" aria-label="Add workspace group" disabled>▤</button><button id="add-workspace" title="Add workspace" aria-label="Add workspace" disabled>＋</button></div>
             <div id="workspace-list"></div>
           </div>
-          <footer><span id="workspace-status">No workspace</span><br><span class="app-version">Phidias v{{APP_VERSION}}</span></footer>
+          <footer><span id="workspace-status">No workspace</span><br><span class="app-version">Discord App Builder v{{APP_VERSION}}</span></footer>
         </div>
       </aside>
 
       <section id="home-screen" class="home-screen">
         <div class="home-content">
-          <header class="home-header"><div class="product-mark"><span>P</span><span class="brand-copy"><strong>OpacIT Omphalos</strong><small>Phidias</small></span></div><div class="home-actions"><button id="home-import-project">⇧ Import project</button><button id="home-new-project" class="primary">＋ New project</button></div></header>
+          <header class="home-header"><div class="product-mark"><span>D</span><span class="brand-copy"><strong>Discord App</strong><small>Builder</small></span></div><div class="home-actions"><button id="home-import-project">⇧ Import project</button><button id="home-new-project" class="primary">＋ New project</button></div></header>
           <div class="home-grid">
             <section class="home-panel"><header><h2>Projects</h2><span id="project-count">0 projects</span></header><div id="recent-projects" class="recent-projects"></div></section>
           </div>
@@ -102,9 +102,14 @@
   <dialog id="form-dialog"><form method="dialog"><h2 id="dialog-title"></h2><div id="dialog-fields"></div><p id="dialog-error" role="alert"></p><div class="dialog-actions"><button id="dialog-cancel" type="button">Cancel</button><button id="dialog-submit" type="submit" value="default" class="primary">Continue</button></div></form></dialog>
   <dialog id="version-dialog" class="version-dialog">
     <header><div><h2>Version manager</h2><p>Saved revisions begin in RC. Promote a tested revision to update Prod.</p></div><button id="version-close" type="button" aria-label="Close version manager">×</button></header>
-    <section class="deployment-settings" aria-label="Deployment settings">
-      <form data-deployment-channel="RC"><header><div><b>RC settings</b><small>Used for exports and RC builds</small></div><span class="channel rc">RC</span></header><div><label>Host<input name="host" required autocomplete="off" spellcheck="false"></label><label>Port<input name="port" required type="number" min="1" max="65535"></label><label>SSH port<input name="ssh-port" type="number" min="1" max="65535" placeholder="Disabled"></label><label>Log level<select name="log-level"><option value="0">0 · Critical</option><option value="1">1 · Error</option><option value="2">2 · Warning</option><option value="3">3 · Info</option><option value="4">4 · Debug</option></select></label><button type="submit">Save RC settings</button><label class="deployment-wide">Update URL<input name="update-url" type="url" maxlength="2048" placeholder="https://builder.example/repo/MyAppRC/latest.zip" autocomplete="off" spellcheck="false"></label><label>Authentication storage<select name="auth-storage"><option value="sqlite">SQLite file</option><option value="mysql">Phidias MySQL broker</option></select></label><label class="deployment-wide">Credential broker URL<input name="credential-broker-url" type="url" maxlength="2048" placeholder="https://phidias.example:3443" autocomplete="off" spellcheck="false"><small>Required for SSH, credential blocks, and MySQL authentication. RC and Prod may use different brokers.</small></label><label class="deployment-database">Application database credential set<select name="database-credential-set"></select></label><label class="deployment-database">Logging database credential set<select name="logging-database-credential-set"></select></label><label class="deployment-checkbox"><input name="force-console-input-log" type="checkbox">Force Console Log block output</label></div></form>
-      <form data-deployment-channel="Prod"><header><div><b>Production settings</b><small>Used when a revision is promoted</small></div><span class="channel prod">PROD</span></header><div><label>Host<input name="host" required autocomplete="off" spellcheck="false"></label><label>Port<input name="port" required type="number" min="1" max="65535"></label><label>SSH port<input name="ssh-port" type="number" min="1" max="65535" placeholder="Disabled"></label><label>Log level<select name="log-level"><option value="0">0 · Critical</option><option value="1">1 · Error</option><option value="2">2 · Warning</option><option value="3">3 · Info</option><option value="4">4 · Debug</option></select></label><button type="submit">Save Prod settings</button><label class="deployment-wide">Update URL<input name="update-url" type="url" maxlength="2048" placeholder="https://builder.example/repo/MyAppProd/latest.zip" autocomplete="off" spellcheck="false"></label><label>Authentication storage<select name="auth-storage"><option value="sqlite">SQLite file</option><option value="mysql">Phidias MySQL broker</option></select></label><label class="deployment-wide">Credential broker URL<input name="credential-broker-url" type="url" maxlength="2048" placeholder="https://phidias.example:3443" autocomplete="off" spellcheck="false"><small>Required for SSH, credential blocks, and MySQL authentication. RC and Prod may use different brokers.</small></label><label class="deployment-database">Application database credential set<select name="database-credential-set"></select></label><label class="deployment-database">Logging database credential set<select name="logging-database-credential-set"></select></label><label class="deployment-checkbox"><input name="force-console-input-log" type="checkbox">Force Console Log block output</label></div></form>
+    <section class="bot-token-settings" aria-label="Discord bot token">
+      <form id="bot-token-form">
+        <div><b>Discord bot token</b><small id="bot-token-status">Checking token status…</small></div>
+        <label><span>Token</span><input id="bot-token" name="token" type="password" maxlength="4096" autocomplete="new-password" spellcheck="false" placeholder="Paste a new token to replace the saved token"></label>
+        <button type="submit" class="primary">Save token</button>
+        <button id="bot-token-clear" type="button" class="danger">Clear token</button>
+      </form>
+      <p>The token is stored by the builder and is never shown again. Normal exports and public repository downloads exclude <code>data/token.txt</code>. Downloads from an authorized repository network include it.</p>
     </section>
     <div id="version-latest" class="version-latest"></div>
     <form id="version-cleanup" class="version-cleanup"><label>Delete RC-only revisions older than <input id="version-cleanup-before" type="number" min="1" step="1" required placeholder="Revision"></label><button type="submit" class="danger">Delete old RC versions</button><small>Revisions promoted to Prod are always preserved.</small></form>
@@ -140,11 +145,11 @@
     </div>
   </dialog>
   <dialog id="repository-dialog" class="repository-dialog">
-    <header><div><h2>Repository settings</h2><p>Trusted deployment networks receive repository ZIPs with the application key included.</p></div><button id="repository-close" type="button" aria-label="Close repository settings">×</button></header>
+    <header><div><h2>Repository settings</h2><p>Trusted deployment networks receive repository ZIPs with data/token.txt included.</p></div><button id="repository-close" type="button" aria-label="Close repository settings">×</button></header>
     <form id="repository-form">
-      <label>Authorized download networks<textarea id="repository-authorized-networks" rows="7" spellcheck="false" placeholder="192.0.2.0/24&#10;2001:db8:1234::/48"></textarea><small>One IPv4 or IPv6 CIDR network per line. Other clients still receive the public keyless ZIP.</small></label>
+      <label>Authorized download networks<textarea id="repository-authorized-networks" rows="7" spellcheck="false" placeholder="192.0.2.0/24&#10;2001:db8:1234::/48"></textarea><small>One IPv4 or IPv6 CIDR network per line. Other clients still receive the public tokenless ZIP.</small></label>
       <label>Trusted reverse proxies<textarea id="repository-trusted-proxies" rows="5" spellcheck="false" placeholder="127.0.0.1/32&#10;::1/128"></textarea><small>Forwarded client addresses are accepted only when the direct connection comes from one of these networks.</small></label>
-      <footer><span>Stored repository archives always remain keyless.</span><button type="submit" class="primary">Save settings</button></footer>
+      <footer><span>Stored repository archives always remain tokenless.</span><button type="submit" class="primary">Save settings</button></footer>
     </form>
   </dialog>
   <dialog id="access-dialog" class="access-dialog">
