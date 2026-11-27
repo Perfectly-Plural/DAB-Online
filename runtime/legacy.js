@@ -1,8 +1,14 @@
 'use strict';
 
 const ACTION = 'action';
-const slug = filename => filename.replace(/\.js$/i, '').toLowerCase().replace(/[^a-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
-const kinds = port => (port.types || []).map(type => String(type).toLowerCase());
+const blockType = filename => filename.replace(/\.(?:c?js)$/i, '').toLowerCase().replace(/[^a-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
+const typeList = value => Array.isArray(value) ? value : value === undefined || value === null || value === '' ? [] : [value];
+const kinds = port => typeList(port?.types).map(type => String(type).toLowerCase());
+const isLegacyDefinition = definition => Boolean(definition
+  && Array.isArray(definition.inputs)
+  && (definition.options === undefined || Array.isArray(definition.options))
+  && Array.isArray(definition.outputs)
+  && typeof definition.code === 'function');
 const isAction = port => kinds(port).includes(ACTION);
 const fieldType = source => {
   const type = String(source.type || '').toLowerCase();
@@ -32,7 +38,7 @@ function normalizeDefinition(definition, filename) {
     definition.outputPorts ||= definition.outputs.map(id => ({ id, name: id, kind: ACTION, types: [] }));
     return definition;
   }
-  const type = slug(filename);
+  const type = blockType(filename);
   const inputPorts = (definition.inputs || []).map(item => port(item, isAction(item) ? ACTION : 'value'));
   const outputPorts = (definition.outputs || []).map(item => port(item, isAction(item) ? ACTION : 'value'));
   // Value inputs are connector ports. Only declared options are editable fields.
@@ -310,4 +316,4 @@ async function executeLegacy(definition, ctx, block, connectedInputs, follow) {
   return stored;
 }
 
-module.exports = { normalizeDefinition, executeLegacy };
+module.exports = { blockType, isLegacyDefinition, normalizeDefinition, executeLegacy };

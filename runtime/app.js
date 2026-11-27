@@ -7,7 +7,7 @@ const net = require('node:net');
 const crypto = require('node:crypto');
 const { randomUUID } = crypto;
 const { validate } = require('./validate');
-const { normalizeDefinition, executeLegacy } = require('./legacy');
+const { isLegacyDefinition, normalizeDefinition, executeLegacy } = require('./legacy');
 const { parseCron, matchesCron } = require('./cron');
 
 const CONSOLE_MODE_PROMPTS = new Map([
@@ -42,12 +42,21 @@ function mysqlPoolOptions(credentials, connectionLimit = 10) {
 }
 
 function loadDefinitions(directory) {
-  return new Map(fs.readdirSync(directory).filter(name => /^[a-z0-9_-]+\.js$/.test(name)).map(name => {
+  const definitions = new Map();
+  const names = fs.readdirSync(directory, { withFileTypes: true })
+    .filter(entry => entry.isFile() && /\.(?:c?js)$/i.test(entry.name))
+    .map(entry => entry.name)
+    .sort((left, right) => left.localeCompare(right));
+  for (const name of names) {
     const filename = require.resolve(path.join(directory, name));
     delete require.cache[filename];
-    const definition = normalizeDefinition(require(filename), name);
-    return [definition.type, definition];
-  }));
+    const source = require(filename);
+    if (!isLegacyDefinition(source)) continue;
+    const definition = normalizeDefinition(source, name);
+    Object.defineProperty(definition, 'sourceFile', { value: filename });
+    definitions.set(definition.type, definition);
+  }
+  return definitions;
 }
 function render(template, context) {
   if (typeof template !== 'string') return template;

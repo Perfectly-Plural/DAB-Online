@@ -421,6 +421,14 @@ class BotRuntime {
     return value
   }
 
+  ClearOutputValue(id, cache) {
+    const raw = cache.outputs[id]
+    const wireIDs = Array.isArray(raw) ? raw : raw ? [raw] : []
+    for (const wireID of wireIDs) {
+      this.deleteLineValue(wireID, cache)
+    }
+  }
+
   RunNextBlock(id, cache) {
     const raw = cache.outputs[id]
     const wireIDs = Array.isArray(raw) ? raw : raw ? [raw] : []
