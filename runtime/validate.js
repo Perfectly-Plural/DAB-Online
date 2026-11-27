@@ -54,15 +54,21 @@ function validate(document, definitions) {
       if (block.width !== undefined && (!Number.isFinite(block.width) || block.width < 240)) fail('Invalid block width');
       if (block.height !== undefined && (!Number.isFinite(block.height) || block.height < 120)) fail('Invalid block height');
       for (const field of def.fields) {
-        if (!Object.hasOwn(block.options, field.key) && field.default !== undefined) {
+        const missing = !Object.hasOwn(block.options, field.key);
+        const unsetChoice = field.choices?.some(choice => choice && typeof choice === 'object' && choice.unset);
+        if (missing && field.default !== undefined) {
           block.options[field.key] = block.type === 'respond' && field.key === 'format' ? 'Auto' : structuredClone(field.default);
         }
+        if (missing && field.type === 'select' && unsetChoice) continue;
         const value = block.options[field.key];
         if (field.type === 'number') {
           if (typeof value !== 'number' || !Number.isFinite(value) || value < field.min || value > field.max || (block.type === 'respond' && !Number.isInteger(value))) fail(`Invalid ${def.name}: ${field.label}`);
         } else if (field.type === 'checkbox') {
           if (typeof value !== 'boolean') fail(`Invalid ${def.name}: ${field.label}`);
-        } else if (typeof value !== 'string' || value.length > 50000 || (field.choices && !field.choices.includes(value))) fail(`Invalid ${def.name}: ${field.label}`);
+        } else {
+          const allowedChoices = field.choices?.map(choice => choice && typeof choice === 'object' ? choice.value : choice);
+          if (typeof value !== 'string' || value.length > 50000 || (allowedChoices && !allowedChoices.includes(value))) fail(`Invalid ${def.name}: ${field.label}`);
+        }
       }
       if (['set', 'request'].includes(block.type) && !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(block.options.name ?? block.options.variable)) fail('Invalid variable name');
       if (block.type === 'http') {

@@ -20,7 +20,11 @@ const fieldType = source => {
 };
 const choices = option => {
   if (!option.options) return undefined;
-  if (!Array.isArray(option.options)) return Object.keys(option.options);
+  if (!Array.isArray(option.options)) return Object.entries(option.options).map(([value, label]) => ({
+    value,
+    label: String(label),
+    ...(value === 'undefined' ? { unset: true } : {})
+  }));
   const result = [];
   const collect = values => {
     for (const value of values || []) {
@@ -32,7 +36,11 @@ const choices = option => {
   return result;
 };
 const defaultValue = (source, type) => {
-  if (type === 'select') return choices(source)?.[0] || '';
+  if (type === 'select') {
+    const first = choices(source)?.[0];
+    if (first && typeof first === 'object') return first.unset ? undefined : first.value;
+    return first || '';
+  }
   if (type === 'checkbox') return Boolean(source.defaultValue);
   if (type === 'number') return 0;
   return '';

@@ -695,7 +695,11 @@ function optionEditor(field, value) {
   const key = escapeHTML(field.key), label = escapeHTML(field.label);
   const textClass = ['select', 'number', 'checkbox'].includes(field.type) ? '' : ' text-option-field';
   const open = `<label class="option-field${textClass}" data-option-field="${key}"><span>${label}</span>`;
-  if (field.type === 'select') return `${open}<select class="option-control" data-field="${key}">${(field.choices || []).map(choice => `<option value="${escapeHTML(choice)}" ${value === choice ? 'selected' : ''}>${escapeHTML(choice)}</option>`).join('')}</select></label>`;
+  if (field.type === 'select') return `${open}<select class="option-control" data-field="${key}">${(field.choices || []).map(choice => {
+    const item = choice && typeof choice === 'object' ? choice : { value: choice, label: choice };
+    const selected = item.unset ? value === undefined : value === item.value;
+    return `<option value="${escapeHTML(item.value)}" ${item.unset ? 'data-unset="true"' : ''} ${selected ? 'selected' : ''}>${escapeHTML(item.label)}</option>`;
+  }).join('')}</select></label>`;
   if (field.type === 'number') return `${open}<input class="option-control" type="number" data-field="${key}" value="${escapeHTML(value)}" ${field.min !== undefined ? `min="${field.min}"` : ''} ${field.max !== undefined ? `max="${field.max}"` : ''} step="any"></label>`;
   if (field.type === 'checkbox') return `${open}<input class="option-checkbox" type="checkbox" data-field="${key}" ${value ? 'checked' : ''}></label>`;
   return `${open}<textarea class="option-control" data-field="${key}" spellcheck="false">${escapeHTML(value)}</textarea></label>`;
@@ -723,7 +727,8 @@ function renderGraph() {
   $('#nodes').querySelectorAll('[data-field]').forEach(input => {
     input.addEventListener('input', () => {
       const block = workspace.blocks.find(item => item.id === input.closest('[data-node]').dataset.node);
-      block.options[input.dataset.field] = input.type === 'checkbox' ? input.checked : input.type === 'number' ? (input.value === '' ? null : Number(input.value)) : input.value;
+      if (input.tagName === 'SELECT' && input.selectedOptions[0]?.dataset.unset === 'true') delete block.options[input.dataset.field];
+      else block.options[input.dataset.field] = input.type === 'checkbox' ? input.checked : input.type === 'number' ? (input.value === '' ? null : Number(input.value)) : input.value;
       markDirty(); requestAnimationFrame(renderWires);
     });
   });
@@ -879,7 +884,7 @@ function addBlock(type, position = pickerWorldPosition) {
   const definition = def(type); if (!definition) return;
   const rect = $('#viewport').getBoundingClientRect();
   const width = definition.fields.length ? 500 : 300;
-  const block = { id: uid(), numberId: nextNumberId(ws().blocks), type, x: Math.round(position?.x ?? (rect.width / 2 - view.x) / view.zoom - width / 2), y: Math.round(position?.y ?? (rect.height / 2 - view.y) / view.zoom - 80), width, options: Object.fromEntries(definition.fields.map(field => [field.key, field.default])) };
+  const block = { id: uid(), numberId: nextNumberId(ws().blocks), type, x: Math.round(position?.x ?? (rect.width / 2 - view.x) / view.zoom - width / 2), y: Math.round(position?.y ?? (rect.height / 2 - view.y) / view.zoom - 80), width, options: Object.fromEntries(definition.fields.filter(field => field.default !== undefined).map(field => [field.key, field.default])) };
   ws().blocks.push(block); selectBlock(block.id); markDirty(); closePicker(); renderGraph();
 }
 function connect(to, input, kind, types, inputAllowsMultiple = false) {
