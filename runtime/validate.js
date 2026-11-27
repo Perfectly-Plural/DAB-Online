@@ -60,6 +60,8 @@ function validate(document, definitions) {
         const value = block.options[field.key];
         if (field.type === 'number') {
           if (typeof value !== 'number' || !Number.isFinite(value) || value < field.min || value > field.max || (block.type === 'respond' && !Number.isInteger(value))) fail(`Invalid ${def.name}: ${field.label}`);
+        } else if (field.type === 'checkbox') {
+          if (typeof value !== 'boolean') fail(`Invalid ${def.name}: ${field.label}`);
         } else if (typeof value !== 'string' || value.length > 50000 || (field.choices && !field.choices.includes(value))) fail(`Invalid ${def.name}: ${field.label}`);
       }
       if (['set', 'request'].includes(block.type) && !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(block.options.name ?? block.options.variable)) fail('Invalid variable name');
@@ -102,23 +104,12 @@ function validate(document, definitions) {
           !output.types.some(type => input.types.includes(type))) fail('Connected value types are incompatible');
       const outputKey = `${edge.from}:${edge.output}`;
       const inputKey = `${edge.to}:${input.id}`;
-      if (input.kind === 'value' && incoming.has(inputKey)) fail('Each value input accepts one connection');
-      if (output.kind === 'action' && outgoing.has(outputKey)) fail('Each action output accepts one connection');
+      if (input.kind === 'value' && incoming.has(inputKey) && !input.allowsMultipleConnections) fail('This value input accepts one connection');
+      if (output.kind === 'action' && outgoing.has(outputKey) && !output.allowsMultipleConnections) fail('This action output accepts one connection');
       incoming.add(inputKey);
       const targets = outgoing.get(outputKey) || [];
       targets.push(edge.to); outgoing.set(outputKey, targets);
     }
-    const visited = new Set(), visiting = new Set();
-    function visit(id) {
-      if (visiting.has(id)) fail('Loops are not supported; use an interval trigger');
-      if (visited.has(id)) return;
-      visiting.add(id);
-      for (const port of definitions.get(nodes.get(id).type).outputPorts) {
-        for (const next of outgoing.get(`${id}:${port.id}`) || []) visit(next);
-      }
-      visiting.delete(id); visited.add(id);
-    }
-    for (const id of nodes.keys()) visit(id);
   }
   return document;
 }

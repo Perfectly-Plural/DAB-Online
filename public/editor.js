@@ -713,8 +713,8 @@ function renderGraph() {
     const definition = def(block.type) || { name: block.type, category: 'Unknown', description: 'Unknown block', fields: [], outputs: [], inputPorts: [], outputPorts: [] };
     const inputs = (definition.inputPorts || []).filter(port => !port.hidden);
     const outputs = (definition.outputPorts || (definition.outputs || []).map(id => ({ id, name: id, kind: 'action', types: [] }))).filter(port => !port.hidden);
-    const inputHTML = inputs.map(port => `<div class="port-row input-row" data-port-kind="${port.kind}" data-field-link="${escapeHTML(port.id)}"><button class="port input" style="--port-color:${portColor(port)}" data-input="${block.id}" data-port="${escapeHTML(port.id)}" data-kind="${port.kind}" data-types="${escapeHTML((port.types || []).join(','))}" data-visual-type="${portVisualType(port)}" aria-label="Connect ${escapeHTML(port.name)} input"></button><span>${escapeHTML(port.name)}</span></div>`).join('');
-    const outputHTML = outputs.map(port => `<div class="port-row output-row" data-port-kind="${port.kind}" data-field-link="${escapeHTML(port.id)}"><span>${escapeHTML(port.name)}</span><button class="port ${pending?.from === block.id && pending.output === port.id ? 'pending' : ''}" style="--port-color:${portColor(port)}" data-output="${escapeHTML(port.id)}" data-from="${block.id}" data-kind="${port.kind}" data-types="${escapeHTML((port.types || []).join(','))}" data-visual-type="${portVisualType(port)}" aria-label="Connect ${escapeHTML(port.name)} output"></button></div>`).join('');
+    const inputHTML = inputs.map(port => `<div class="port-row input-row" data-port-kind="${port.kind}" data-field-link="${escapeHTML(port.id)}"><button class="port input" style="--port-color:${portColor(port)}" data-input="${block.id}" data-port="${escapeHTML(port.id)}" data-kind="${port.kind}" data-types="${escapeHTML((port.types || []).join(','))}" data-multiple="${Boolean(port.allowsMultipleConnections)}" data-visual-type="${portVisualType(port)}" aria-label="Connect ${escapeHTML(port.name)} input"></button><span>${escapeHTML(port.name)}</span></div>`).join('');
+    const outputHTML = outputs.map(port => `<div class="port-row output-row" data-port-kind="${port.kind}" data-field-link="${escapeHTML(port.id)}"><span>${escapeHTML(port.name)}</span><button class="port ${pending?.from === block.id && pending.output === port.id ? 'pending' : ''}" style="--port-color:${portColor(port)}" data-output="${escapeHTML(port.id)}" data-from="${block.id}" data-kind="${port.kind}" data-types="${escapeHTML((port.types || []).join(','))}" data-multiple="${Boolean(port.allowsMultipleConnections)}" data-visual-type="${portVisualType(port)}" aria-label="Connect ${escapeHTML(port.name)} output"></button></div>`).join('');
     const optionHTML = definition.fields.map(field => optionEditor(field, block.options[field.key])).join('');
     const classes = [inputs.length && 'has-inputs', definition.fields.length && 'has-options', outputs.length && 'has-outputs'].filter(Boolean).join(' ');
     const height = Number.isFinite(block.height) ? `;height:${block.height}px` : '';
@@ -803,23 +803,23 @@ function clearPortDragSnap(drag = portDrag) {
 function finishPortDrag(drag, target) {
   if (!target || !target.matches('[data-output], [data-input]')) { toast('Drop on a compatible port to connect.'); return; }
   if (drag.origin === 'output' && target.hasAttribute('data-input')) {
-    pending = { from: drag.portData.from, output: drag.portData.output, kind: drag.portData.kind, types: drag.portData.types.split(',').filter(Boolean) };
-    connect(target.dataset.input, target.dataset.port, target.dataset.kind, target.dataset.types.split(',').filter(Boolean));
+    pending = { from: drag.portData.from, output: drag.portData.output, kind: drag.portData.kind, types: drag.portData.types.split(',').filter(Boolean), multiple: drag.portData.multiple === 'true' };
+    connect(target.dataset.input, target.dataset.port, target.dataset.kind, target.dataset.types.split(',').filter(Boolean), target.dataset.multiple === 'true');
     return;
   }
   if (drag.origin === 'input' && target.hasAttribute('data-output')) {
-    pending = { from: target.dataset.from, output: target.dataset.output, kind: target.dataset.kind, types: target.dataset.types.split(',').filter(Boolean) };
-    connect(drag.portData.input, drag.portData.port, drag.portData.kind, drag.portData.types.split(',').filter(Boolean));
+    pending = { from: target.dataset.from, output: target.dataset.output, kind: target.dataset.kind, types: target.dataset.types.split(',').filter(Boolean), multiple: target.dataset.multiple === 'true' };
+    connect(drag.portData.input, drag.portData.port, drag.portData.kind, drag.portData.types.split(',').filter(Boolean), drag.portData.multiple === 'true');
     return;
   }
   toast('Drop onto the opposite port type.');
 }
 function clickPort(port) {
   if (port.hasAttribute('data-output')) {
-    pending = { from: port.dataset.from, output: port.dataset.output, kind: port.dataset.kind, types: port.dataset.types.split(',').filter(Boolean) };
+    pending = { from: port.dataset.from, output: port.dataset.output, kind: port.dataset.kind, types: port.dataset.types.split(',').filter(Boolean), multiple: port.dataset.multiple === 'true' };
     renderGraph(); $('#hint').textContent = 'Now click a compatible input port · Escape to cancel';
   } else if (port.hasAttribute('data-input')) {
-    connect(port.dataset.input, port.dataset.port, port.dataset.kind, port.dataset.types.split(',').filter(Boolean));
+    connect(port.dataset.input, port.dataset.port, port.dataset.kind, port.dataset.types.split(',').filter(Boolean), port.dataset.multiple === 'true');
   }
 }
 function startPortDrag(event, port) {
@@ -882,18 +882,16 @@ function addBlock(type, position = pickerWorldPosition) {
   const block = { id: uid(), numberId: nextNumberId(ws().blocks), type, x: Math.round(position?.x ?? (rect.width / 2 - view.x) / view.zoom - width / 2), y: Math.round(position?.y ?? (rect.height / 2 - view.y) / view.zoom - 80), width, options: Object.fromEntries(definition.fields.map(field => [field.key, field.default])) };
   ws().blocks.push(block); selectBlock(block.id); markDirty(); closePicker(); renderGraph();
 }
-function connect(to, input, kind, types) {
+function connect(to, input, kind, types, inputAllowsMultiple = false) {
   if (!pending) { toast('Click an output port first, then this input.'); return; }
   if (pending.from === to) { toast('A block cannot connect to itself.', true); return; }
   if (pending.kind !== kind) { toast('Action ports connect to actions; value ports connect to values.', true); return; }
   const compatible = compatiblePortTypes(kind, pending.types, types);
   if (!compatible) { toast('These value port types are incompatible.', true); return; }
-  let connections = ws().connections.filter(edge => edge.to !== to || (edge.input || 'action') !== input);
-  if (kind === 'action') connections = connections.filter(edge => edge.from !== pending.from || edge.output !== pending.output);
-  const seen = new Set();
-  function reaches(id) { if (id === pending.from) return true; if (seen.has(id)) return false; seen.add(id); return connections.filter(edge => edge.from === id).some(edge => reaches(edge.to)); }
-  if (reaches(to)) { toast('This connection would create a loop. Use an interval trigger instead.', true); return; }
-  const { types: _types, ...connection } = pending;
+  let connections = ws().connections;
+  if (kind === 'value' && !inputAllowsMultiple) connections = connections.filter(edge => edge.to !== to || (edge.input || 'action') !== input);
+  if (kind === 'action' && !pending.multiple) connections = connections.filter(edge => edge.from !== pending.from || edge.output !== pending.output);
+  const { types: _types, multiple: _multiple, ...connection } = pending;
   connections.push({ id: uid(), ...connection, to, input, kind }); ws().connections = connections; pending = null; markDirty(); renderGraph();
   $('#hint').textContent = 'Connected · Select a wire and press Delete to remove it';
 }

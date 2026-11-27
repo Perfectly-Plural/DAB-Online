@@ -28,6 +28,25 @@ test('classic DAB scalar types metadata is normalized as a one-item type list', 
   assert.equal(definition.fields.find(field => field.key === 'amount').type, 'number');
 });
 
+test('dynamic DAB metadata, grouped selects, checkboxes, and multi-inputs are normalized', () => {
+  const definition = normalizeDefinition({
+    name: 'Dynamic',
+    inputs: () => [{ id: 'values', types: ['text'], multiInput: true }],
+    options: () => [
+      { id: 'mode', type: 'SELECT', options: [{ type: 'GROUP', name: 'Modes', options: [{ id: 'one' }, { id: 'two' }] }] },
+      { id: 'enabled', type: 'CHECKBOX', defaultValue: true }
+    ],
+    outputs: () => [{ id: 'action', types: ['action'], multiOutput: true }],
+    code() {}
+  }, 'dynamic.js');
+
+  assert.deepEqual(definition.fields.find(field => field.key === 'mode').choices, ['one', 'two']);
+  assert.equal(definition.fields.find(field => field.key === 'enabled').type, 'checkbox');
+  assert.equal(definition.fields.find(field => field.key === 'enabled').default, true);
+  assert.equal(definition.inputPorts[0].allowsMultipleConnections, true);
+  assert.equal(definition.outputPorts[0].allowsMultipleConnections, true);
+});
+
 test('definition loading includes every classic DAB shape and excludes Phidias blocks', () => {
   const definitions = loadDefinitions(path.join(root, 'blocks'));
 

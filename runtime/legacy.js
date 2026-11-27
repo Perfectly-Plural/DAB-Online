@@ -5,31 +5,47 @@ const blockType = filename => filename.replace(/\.(?:c?js)$/i, '').toLowerCase()
 const typeList = value => Array.isArray(value) ? value : value === undefined || value === null || value === '' ? [] : [value];
 const kinds = port => typeList(port?.types).map(type => String(type).toLowerCase());
 const isLegacyDefinition = definition => Boolean(definition
-  && Array.isArray(definition.inputs)
-  && (definition.options === undefined || Array.isArray(definition.options))
-  && Array.isArray(definition.outputs)
+  && (Array.isArray(definition.inputs) || typeof definition.inputs === 'function')
+  && (definition.options === undefined || Array.isArray(definition.options) || typeof definition.options === 'function')
+  && (Array.isArray(definition.outputs) || typeof definition.outputs === 'function')
   && typeof definition.code === 'function');
 const isAction = port => kinds(port).includes(ACTION);
 const fieldType = source => {
   const type = String(source.type || '').toLowerCase();
   const sourceKinds = kinds(source);
   if (type === 'select') return 'select';
+  if (type === 'checkbox') return 'checkbox';
   if (type === 'number' || (sourceKinds.length && sourceKinds.every(item => ['number', 'undefined', 'unspecified'].includes(item)))) return 'number';
   return 'text';
 };
-const choices = option => option.options ? Object.keys(option.options) : undefined;
+const choices = option => {
+  if (!option.options) return undefined;
+  if (!Array.isArray(option.options)) return Object.keys(option.options);
+  const result = [];
+  const collect = values => {
+    for (const value of values || []) {
+      if (value?.type === 'GROUP') collect(value.options);
+      else if (value && value.id !== undefined) result.push(String(value.id));
+    }
+  };
+  collect(option.options);
+  return result;
+};
 const defaultValue = (source, type) => {
   if (type === 'select') return choices(source)?.[0] || '';
+  if (type === 'checkbox') return Boolean(source.defaultValue);
   if (type === 'number') return 0;
   return '';
 };
-const port = (source, kind) => ({
+const configuredMetadata = (value, options = {}) => typeof value === 'function' ? value({ options }) : value || [];
+const port = (source, kind, direction) => ({
   id: source.id,
   name: source.name || source.id,
   description: source.description || '',
   kind,
   types: kinds(source).filter(type => type !== ACTION),
-  required: Boolean(source.required)
+  required: Boolean(source.required),
+  allowsMultipleConnections: Boolean(direction === 'input' ? source.multiInput : source.multiOutput)
 });
 
 function normalizeDefinition(definition, filename) {
@@ -39,10 +55,13 @@ function normalizeDefinition(definition, filename) {
     return definition;
   }
   const type = blockType(filename);
-  const inputPorts = (definition.inputs || []).map(item => port(item, isAction(item) ? ACTION : 'value'));
-  const outputPorts = (definition.outputs || []).map(item => port(item, isAction(item) ? ACTION : 'value'));
+  const configuredInputs = configuredMetadata(definition.inputs);
+  const configuredOptions = configuredMetadata(definition.options);
+  const configuredOutputs = configuredMetadata(definition.outputs);
+  const inputPorts = configuredInputs.map(item => port(item, isAction(item) ? ACTION : 'value', 'input'));
+  const outputPorts = configuredOutputs.map(item => port(item, isAction(item) ? ACTION : 'value', 'output'));
   // Value inputs are connector ports. Only declared options are editable fields.
-  const fieldSources = [...(definition.options || [])];
+  const fieldSources = [...configuredOptions];
   const fields = fieldSources.map(source => {
     const type = fieldType(source);
     return {
