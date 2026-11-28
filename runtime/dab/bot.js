@@ -9,6 +9,7 @@ const crypto = require('crypto')
 const DiscordJSModule = require('discord.js')
 const { Client, GatewayIntentBits, Partials } = DiscordJSModule
 const { readBotToken } = require('./token')
+const { isMultiInput } = require('./inputs')
 
 const projectPath = __dirname
 try {
@@ -331,7 +332,8 @@ class BotRuntime {
       .filter(wireID => this.hasLineValue(wireID, cache))
       .map(wireID => this.getLineValue(wireID, cache))
       .filter(value => value !== undefined)
-    if (Array.isArray(raw)) return values
+    const definition = this.Blocks.cache[cache.name]
+    if (Array.isArray(raw) || isMultiInput(definition, id, cache.options)) return values
     const optionValue = this.GetOptionValue(id, cache, false, defaultValue)
     const value = this.normalizeInputValue(
       id,

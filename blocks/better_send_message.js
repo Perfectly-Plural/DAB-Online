@@ -113,14 +113,14 @@ module.exports = {
         const poll = this.GetInputValue("poll", cache);
 
         const text = this.GetOptionValue("text", cache);
-        const variables = this.GetInputValue("text", cache);
+        const variables = this.GetInputValue("text", cache) || [];
 
         const msg =
             text.replace(/\${text(\d+)}/g, function(match, number) {
                 return String(variables[number - 1] || match);
             }).replace(/\\n/g, '\n')        
         
-        const embeds = this.GetInputValue("embed", cache);
+        const embeds = this.GetInputValue("embed", cache) || [];
         let embed;
         if(embeds[0] == undefined){
             embed = undefined
@@ -131,7 +131,7 @@ module.exports = {
             embed = embeds[0];
         }                          
 
-        const files = this.GetInputValue("file", cache);
+        const files = this.GetInputValue("file", cache) || [];
         let file;
         if(files[0] == undefined){
             file = undefined
@@ -145,7 +145,7 @@ module.exports = {
         const type = this.GetOptionValue("type", cache);
         const silent = this.GetOptionValue("silent", cache);
 
-        const comp = this.GetInputValue("row", cache);
+        const comp = this.GetInputValue("row", cache) || [];
         
         let comps = []
         let Components = [];     
