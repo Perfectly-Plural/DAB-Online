@@ -423,32 +423,37 @@ async function submitWebConsole(event) {
   applyWebConsoleState(await api('/api/console/input', { method: 'POST', body: JSON.stringify({ input }) }));
   if (webConsoleState.busy) pollWebConsole().catch(error => toast(error.message, true));
 }
-function renderBotToken(status) {
-  const configured = Boolean(status?.configured);
-  $('#bot-token-status').textContent = configured ? 'A token is configured.' : 'No token is configured.';
-  $('#bot-token').value = '';
+function renderBotTokens(status) {
   const canEdit = project.access?.includes('edit');
-  $('#bot-token').disabled = !canEdit;
-  $('#bot-token-form button[type="submit"]').disabled = !canEdit;
-  $('#bot-token-clear').disabled = !canEdit || !configured;
+  document.querySelectorAll('[data-bot-token-form]').forEach(form => {
+    const channel = form.dataset.channel;
+    const configured = Boolean(status?.[channel]?.configured);
+    form.querySelector('[data-bot-token-status]').textContent = configured ? 'A token is configured.' : 'No token is configured.';
+    form.querySelector('[data-bot-token]').value = '';
+    form.querySelector('[data-bot-token]').disabled = !canEdit;
+    form.querySelector('button[type="submit"]').disabled = !canEdit;
+    form.querySelector('[data-bot-token-clear]').disabled = !canEdit || !configured;
+  });
 }
 async function saveBotToken(event) {
   event.preventDefault();
-  const token = $('#bot-token').value.trim();
+  const form = event.currentTarget, channel = form.dataset.channel;
+  const token = form.querySelector('[data-bot-token]').value.trim();
   if (!token) throw new Error('Paste a bot token before saving. Use Clear token to remove the current token.');
-  renderBotToken(await api(`/api/projects/${project.id}/bot-token`, { method: 'PUT', body: JSON.stringify({ token }) }));
-  toast('Discord bot token saved.');
+  renderBotTokens(await api(`/api/projects/${project.id}/bot-token`, { method: 'PUT', body: JSON.stringify({ channel, token }) }));
+  toast(`${channel} Discord bot token saved.`);
 }
-async function clearBotToken() {
-  if (!confirm('Clear the saved Discord bot token? Authorized repository downloads will receive an empty data/token.txt file.')) return;
-  renderBotToken(await api(`/api/projects/${project.id}/bot-token`, { method: 'PUT', body: JSON.stringify({ token: '' }) }));
-  toast('Discord bot token cleared.');
+async function clearBotToken(event) {
+  const form = event.currentTarget.closest('[data-bot-token-form]'), channel = form.dataset.channel;
+  if (!confirm(`Clear the ${channel} Discord bot token? Authorized ${channel} repository downloads will receive an empty data/token.txt file.`)) return;
+  renderBotTokens(await api(`/api/projects/${project.id}/bot-token`, { method: 'PUT', body: JSON.stringify({ channel, token: '' }) }));
+  toast(`${channel} Discord bot token cleared.`);
 }
 async function openVersionManager() {
   if (!project) return;
   if (dirty) await save();
   const [versions, tokenStatus] = await Promise.all([api(`/api/projects/${project.id}/versions`), api(`/api/projects/${project.id}/bot-token`)]);
-  renderVersions(versions); renderBotToken(tokenStatus);
+  renderVersions(versions); renderBotTokens(tokenStatus);
   $('#version-dialog').showModal();
 }
 const credentialCategories = [
@@ -1257,8 +1262,8 @@ $('#workspace-settings').onclick = handle(async () => {
   workspace.logAllRunsToBlock = values.logAllRunsToBlock;
   markDirty(); render();
 });
-$('#bot-token-form').onsubmit = event => handle(() => saveBotToken(event))();
-$('#bot-token-clear').onclick = handle(clearBotToken);
+document.querySelectorAll('[data-bot-token-form]').forEach(form => { form.onsubmit = event => handle(() => saveBotToken(event))(); });
+document.querySelectorAll('[data-bot-token-clear]').forEach(button => { button.onclick = event => handle(() => clearBotToken(event))(); });
 for (const selector of ['#new-project', '#rail-new-project', '#home-new-project']) $(selector).onclick = handle(createProject);
 for (const selector of ['#import-project', '#home-import-project']) $(selector).onclick = handle(importProject);
 for (const selector of ['#show-home', '[data-home]']) $(selector).onclick = showHome;

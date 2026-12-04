@@ -102,14 +102,20 @@
   <dialog id="form-dialog"><form method="dialog"><h2 id="dialog-title"></h2><div id="dialog-fields"></div><p id="dialog-error" role="alert"></p><div class="dialog-actions"><button id="dialog-cancel" type="button">Cancel</button><button id="dialog-submit" type="submit" value="default" class="primary">Continue</button></div></form></dialog>
   <dialog id="version-dialog" class="version-dialog">
     <header><div><h2>Version manager</h2><p>Saved revisions begin in RC. Promote a tested revision to update Prod.</p></div><button id="version-close" type="button" aria-label="Close version manager">×</button></header>
-    <section class="bot-token-settings" aria-label="Discord bot token">
-      <form id="bot-token-form">
-        <div><b>Discord bot token</b><small id="bot-token-status">Checking token status…</small></div>
-        <label><span>Token</span><input id="bot-token" name="token" type="password" maxlength="4096" autocomplete="new-password" spellcheck="false" placeholder="Paste a new token to replace the saved token"></label>
+    <section class="bot-token-settings" aria-label="Discord bot tokens">
+      <form data-bot-token-form data-channel="RC">
+        <div><b>RC bot token</b><small data-bot-token-status>Checking token status…</small></div>
+        <label><span>Token</span><input data-bot-token name="token" type="password" maxlength="4096" autocomplete="new-password" spellcheck="false" placeholder="Paste the RC bot token"></label>
         <button type="submit" class="primary">Save token</button>
-        <button id="bot-token-clear" type="button" class="danger">Clear token</button>
+        <button data-bot-token-clear type="button" class="danger">Clear token</button>
       </form>
-      <p>The token is stored by the builder and is never shown again. Normal exports and public repository downloads exclude <code>data/token.txt</code>. Downloads from an authorized repository network include it.</p>
+      <form data-bot-token-form data-channel="Prod">
+        <div><b>Prod bot token</b><small data-bot-token-status>Checking token status…</small></div>
+        <label><span>Token</span><input data-bot-token name="token" type="password" maxlength="4096" autocomplete="new-password" spellcheck="false" placeholder="Paste the production bot token"></label>
+        <button type="submit" class="primary">Save token</button>
+        <button data-bot-token-clear type="button" class="danger">Clear token</button>
+      </form>
+      <p>Tokens are stored separately and are never shown again. Normal exports and public repository downloads exclude <code>data/token.txt</code>. Authorized RC and Prod downloads receive the token for their own channel.</p>
     </section>
     <div id="version-latest" class="version-latest"></div>
     <form id="version-cleanup" class="version-cleanup"><label>Delete RC-only revisions older than <input id="version-cleanup-before" type="number" min="1" step="1" required placeholder="Revision"></label><button type="submit" class="danger">Delete old RC versions</button><small>Revisions promoted to Prod are always preserved.</small></form>

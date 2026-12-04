@@ -316,9 +316,10 @@ async function createServer({ directory = loadConfig().directory, repositoryDire
           }
           if (req.method === 'PUT') {
             await auth.requireProject(session.username, id, 'edit');
-            const saved = await store.saveBotToken(id, (await readBody(req))?.token);
-            logger.info('Project bot token updated: %s (%s)', id, saved.configured ? 'configured' : 'cleared');
-            return send(200, saved);
+            const body = await readBody(req);
+            const saved = await store.saveBotToken(id, body?.channel, body?.token);
+            logger.info('Project %s bot token updated: %s (%s)', saved.channel, id, saved.configured ? 'configured' : 'cleared');
+            return send(200, await store.botTokenStatus(id));
           }
           return send(405, { error: 'Method not allowed' });
         }
