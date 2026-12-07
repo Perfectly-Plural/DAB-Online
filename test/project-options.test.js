@@ -68,14 +68,34 @@ test('database SQL file fields survive a complete project save', async () => {
       y: 560,
       width: 500,
       options: { type: 'send', silent: 'undefined', text: '' }
+    }, {
+      id: 'embed-field-string-position',
+      numberId: 6,
+      type: 'better_add_message_embed_field',
+      x: 100,
+      y: 800,
+      width: 500,
+      options: { custom_position: ' 2 ' }
+    }, {
+      id: 'embed-field-empty-position',
+      numberId: 7,
+      type: 'better_add_message_embed_field',
+      x: 650,
+      y: 800,
+      width: 500,
+      options: { custom_position: null }
     });
 
     const saved = await store.save(project.id, project);
     const databaseBlock = saved.workspaces[0].blocks.find(block => block.id === 'database-files');
     const messageBlock = saved.workspaces[0].blocks.find(block => block.id === 'send-message');
+    const stringPositionBlock = saved.workspaces[0].blocks.find(block => block.id === 'embed-field-string-position');
+    const emptyPositionBlock = saved.workspaces[0].blocks.find(block => block.id === 'embed-field-empty-position');
 
     assert.deepEqual(databaseBlock.options, databaseOptions);
     assert.equal(Object.hasOwn(messageBlock.options, 'silent'), false);
+    assert.equal(stringPositionBlock.options.custom_position, 2);
+    assert.equal(emptyPositionBlock.options.custom_position, 0);
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
     await fs.rm(repository, { recursive: true, force: true });

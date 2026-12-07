@@ -18,6 +18,17 @@ function ensureNumberIds(document) {
   for (const workspace of document.workspaces) if (Array.isArray(workspace?.blocks)) assignMissingNumberIds(workspace.blocks);
   return document;
 }
+function normalizeFieldValue(field, value) {
+  if (field.type !== 'number') return value;
+  if (value === null || (typeof value === 'string' && value.trim() === '')) {
+    return field.default !== undefined ? structuredClone(field.default) : 0;
+  }
+  if (typeof value === 'string') {
+    const number = Number(value);
+    if (Number.isFinite(number)) return number;
+  }
+  return value;
+}
 function validate(document, definitions) {
   const fail = message => { throw Object.assign(new Error(message), { status: 400 }); };
   if (!document || document.version !== 1 || typeof document.name !== 'string' || !document.name.trim() || document.name.length > 100) fail('Invalid project name or format version');
@@ -60,6 +71,9 @@ function validate(document, definitions) {
           block.options[field.key] = block.type === 'respond' && field.key === 'format' ? 'Auto' : structuredClone(field.default);
         }
         if (missing && field.type === 'select' && unsetChoice) continue;
+        if (Object.hasOwn(block.options, field.key)) {
+          block.options[field.key] = normalizeFieldValue(field, block.options[field.key]);
+        }
         const value = block.options[field.key];
         if (field.type === 'number') {
           if (typeof value !== 'number' || !Number.isFinite(value) || value < field.min || value > field.max || (block.type === 'respond' && !Number.isInteger(value))) fail(`Invalid ${def.name}: ${field.label}`);
@@ -119,4 +133,4 @@ function validate(document, definitions) {
   }
   return document;
 }
-module.exports = { validate, safeID, ensureNumberIds };
+module.exports = { validate, safeID, ensureNumberIds, normalizeFieldValue };
